@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑞吉外卖 - 管理端登录</title>
+<link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+<div class="bg-deco"></div>
+<div class="page-wrap">
+  <div class="card">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h18M5 12a7 7 0 0 0 14 0M8 5.5c0 1 1 1.5 1 2.5M12 4.5c0 1 1 1.5 1 2.5M16 5.5c0 1 1 1.5 1 2.5"/>
+        </svg>
+      </div>
+      <h1>瑞吉外卖</h1>
+      <p>后台管理系统 · 员工登录</p>
+    </div>
+
+    <div class="tabs">
+      <a class="tab active" href="javascript:;">账号登录</a>
+      <a class="tab" href="/front/page/login.html">用户登录</a>
+    </div>
+
+    <div class="alert" id="alert"><span class="dot"></span><span id="alertText"></span></div>
+
+    <div class="field">
+      <label for="username">登录账号</label>
+      <div class="input-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8c98a8" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
+        </svg>
+        <input id="username" type="text" placeholder="请输入账号" autocomplete="username" value="">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="password">登录密码</label>
+      <div class="input-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8c98a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+        </svg>
+        <input id="password" type="password" placeholder="请输入密码" autocomplete="current-password" value="">
+      </div>
+    </div>
+
+    <div class="options">
+      <label><input type="checkbox" id="remember"> 记住账号</label>
+      <a href="javascript:showHint()">演示账号说明</a>
+    </div>
+
+    <button class="btn-primary" id="loginBtn" type="button" onclick="handleLogin()">登 录</button>
+
+    <div class="hint" id="hint">
+      <div class="title">演示账号（密码统一为 123456）</div>
+      admin — 超级管理员　·　manager — 门店店长<br>
+      disabled — 已停用账号（用于测试错误提示）<br>
+      连续 5 次登录失败，账号冻结 1 小时；成功登录后失败次数清零。
+    </div>
+    <div class="footer-note">Spring Boot + JWT + BCrypt · 瑞吉外卖登录模块</div>
+  </div>
+</div>
+
+<script>
+  // 对应 PPT 第 36 页：登录按钮绑定单击事件，触发 Vue 中的 handleLogin() 方法。
+  // 这里用原生 JS 实现同一逻辑：先校验表单，再发异步请求，按 code / data / msg 处理结果。
+  var remembered = localStorage.getItem('remember_username');
+  if (remembered) {
+    document.getElementById('username').value = remembered;
+    document.getElementById('remember').checked = true;
+  }
+
+  function showError(msg) {
+    document.getElementById('alertText').textContent = msg;
+    document.getElementById('alert').classList.add('show');
+  }
+  function clearError() {
+    document.getElementById('alert').classList.remove('show');
+    document.getElementById('alertText').textContent = '';
+  }
+  function showHint() {
+    document.getElementById('hint').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  }
+
+  function handleLogin() {
+    clearError();
+    var username = document.getElementById('username').value.trim();
+    var password = document.getElementById('password').value;
+
+    // ① 表单校验
+    if (!username) { showError('请输入登录账号'); return; }
+    if (!password) { showError('请输入密码'); return; }
+
+    var btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+
+    // ② 发送异步登录请求，响应体至少包含 code、data、msg 三个属性
+    fetch('/admin/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username: username, password: password})
+    })
+      .then(function (resp) { return resp.json(); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = '登 录';
+        if (res.code === 200) {
+          // ③ 登录成功：把服务端返回的信息存入 localStorage（PPT 要求）
+          localStorage.setItem('admin_token', res.data.token);
+          localStorage.setItem('admin_info', JSON.stringify(res.data));
+          if (document.getElementById('remember').checked) {
+            localStorage.setItem('remember_username', username);
+          } else {
+            localStorage.removeItem('remember_username');
+          }
+          // ④ 跳转到后台首页
+          window.location.href = '/backend/index.html';
+        } else {
+          // 账号或密码错误：展示后端统一提示，不区分「账号不存在」与「密码错误」
+          showError(res.msg || '登录失败，请稍后重试');
+        }
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = '登 录';
+        showError('网络异常，请检查后端服务是否已启动');
+      });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') handleLogin();
+  });
+</script>
+</body>
+</html>

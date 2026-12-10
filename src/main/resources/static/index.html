@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑞吉外卖 - 登录模块</title>
+<link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+<div class="bg-deco"></div>
+<div class="page-wrap">
+  <div style="position:relative;z-index:1;width:100%;max-width:620px;">
+    <div class="portal-title">
+      <h1>瑞吉外卖 · 登录模块</h1>
+      <p>Spring Boot 综合项目实战 · 第 10 章</p>
+    </div>
+    <div class="portal-cards">
+      <a class="portal-card" href="/backend/page/login/login.html">
+        <div class="logo" style="margin-bottom:0;width:52px;height:52px;border-radius:15px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4"/><path d="M4.5 21c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>
+          </svg>
+        </div>
+        <h3>管理端登录</h3>
+        <p>员工账号 + 密码<br>演示账号：admin / 123456</p>
+      </a>
+      <a class="portal-card" href="/front/page/login.html">
+        <div class="logo" style="margin-bottom:0;width:52px;height:52px;border-radius:15px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4M11 19h2"/>
+          </svg>
+        </div>
+        <h3>用户端登录</h3>
+        <p>手机号 + 随机验证码<br>连续 5 次错误冻结 1 小时</p>
+      </a>
+    </div>
+    <div class="footer-note" style="margin-top:32px;">BCrypt 密码校验 · JWT 令牌签发 · 拦截器登录检查</div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑞吉外卖 - 用户登录</title>
+<link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+<div class="bg-deco"></div>
+<div class="page-wrap">
+  <div class="card">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h18M5 12a7 7 0 0 0 14 0M8 5.5c0 1 1 1.5 1 2.5M12 4.5c0 1 1 1.5 1 2.5M16 5.5c0 1 1 1.5 1 2.5"/>
+        </svg>
+      </div>
+      <h1>瑞吉外卖</h1>
+      <p>用户端 · 手机号验证码登录</p>
+    </div>
+
+    <div class="tabs">
+      <a class="tab" href="/backend/page/login/login.html">账号登录</a>
+      <a class="tab active" href="javascript:;">用户登录</a>
+    </div>
+
+    <div class="alert" id="alert"><span class="dot"></span><span id="alertText"></span></div>
+
+    <div class="field">
+      <label for="phone">手机号码</label>
+      <div class="input-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#8c98a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 5h4M11 19h2"/>
+        </svg>
+        <input id="phone" type="tel" maxlength="11" placeholder="请输入手机号" autocomplete="tel">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="code">验证码</label>
+      <div class="code-row">
+        <div class="input-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#8c98a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h3M7 14h6M15 10h2"/>
+          </svg>
+          <input id="code" type="text" maxlength="6" placeholder="请输入验证码" autocomplete="one-time-code">
+        </div>
+        <button class="code-btn" id="codeBtn" type="button" onclick="sendCode()">获取验证码</button>
+      </div>
+    </div>
+
+    <div class="options">
+      <span>未注册手机号将自动完成注册</span>
+      <a href="/backend/page/login/login.html">管理端登录</a>
+    </div>
+
+    <button class="btn-primary" id="loginBtn" type="button" onclick="handleUserLogin()">登 录</button>
+
+    <div class="hint">
+      <div class="title">演示说明</div>
+      验证码每次随机生成，<b>5 分钟内有效</b>；演示环境点击「获取验证码」后会自动填入。<br>
+      连续 5 次验证码错误，该手机号冻结 1 小时；登录成功自动清零。
+    </div>
+    <div class="footer-note">Spring Boot + JWT + BCrypt · 瑞吉外卖登录模块</div>
+  </div>
+</div>
+
+<script>
+  function showError(msg) {
+    document.getElementById('alertText').textContent = msg;
+    var box = document.getElementById('alert');
+    // 每次提示都恢复默认红色样式，避免沿用上一条蓝色验证码提示
+    box.style.background = '';
+    box.style.borderColor = '';
+    box.style.color = '';
+    document.querySelector('#alert .dot').style.background = '';
+    box.classList.add('show');
+  }
+  function clearError() {
+    document.getElementById('alert').classList.remove('show');
+    document.getElementById('alertText').textContent = '';
+  }
+
+  // 对应 PPT 第 5155 行：携带手机号向 /user/sendMsg 发送异步请求。
+  // 教学源码中该接口实现为 /user/sendCode，逻辑一致。
+  function sendCode() {
+    clearError();
+    var phone = document.getElementById('phone').value.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) { showError('请输入正确的手机号'); return; }
+
+    fetch('/user/sendCode?phone=' + encodeURIComponent(phone), {method: 'POST'})
+      .then(function (resp) { return resp.json(); })
+      .then(function (res) {
+        if (res.code === 200) {
+          var btn = document.getElementById('codeBtn');
+          var left = 60;
+          btn.disabled = true;
+          btn.textContent = left + 's 后重发';
+          var timer = setInterval(function () {
+            left--;
+            if (left <= 0) {
+              clearInterval(timer);
+              btn.disabled = false;
+              btn.textContent = '重新获取';
+            } else {
+              btn.textContent = left + 's 后重发';
+            }
+          }, 1000);
+          // 演示模式自动填入验证码，方便课堂跑通；生产环境必须删掉这一行
+          if (res.data && res.data.code) {
+            document.getElementById('code').value = res.data.code;
+          }
+          showError(res.msg);
+          document.getElementById('alert').style.background = '#f0f9ff';
+          document.getElementById('alert').style.borderColor = '#bae6fd';
+          document.getElementById('alert').style.color = '#0369a1';
+          document.querySelector('#alert .dot').style.background = '#0284c7';
+        } else {
+          showError(res.msg || '验证码发送失败');
+        }
+      })
+      .catch(function () { showError('网络异常，请检查后端服务是否已启动'); });
+  }
+
+  // 对应 PPT 第 5175 行：携带手机号和验证码向 /user/login 发起请求。
+  function handleUserLogin() {
+    clearError();
+    var phone = document.getElementById('phone').value.trim();
+    var code = document.getElementById('code').value.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) { showError('请输入正确的手机号'); return; }
+    if (!code) { showError('请输入验证码'); return; }
+
+    var btn = document.getElementById('loginBtn');
+    btn.disabled = true;
+    btn.textContent = '登录中…';
+
+    fetch('/user/login', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({phone: phone, code: code})
+    })
+      .then(function (resp) { return resp.json(); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = '登 录';
+        if (res.code === 200) {
+          localStorage.setItem('user_token', res.data.token);
+          localStorage.setItem('user_info', JSON.stringify(res.data));
+          window.location.href = '/front/index.html';
+        } else {
+          showError(res.msg || '登录失败，请稍后重试');
+        }
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = '登 录';
+        showError('网络异常，请检查后端服务是否已启动');
+      });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') handleUserLogin();
+  });
+</script>
+</body>
+</html>

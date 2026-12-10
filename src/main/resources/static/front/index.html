@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑞吉外卖 - 用户中心</title>
+<link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+<div class="page-wrap">
+  <div class="card">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h18M5 12a7 7 0 0 0 14 0M8 5.5c0 1 1 1.5 1 2.5M12 4.5c0 1 1 1.5 1 2.5M16 5.5c0 1 1 1.5 1 2.5"/>
+        </svg>
+      </div>
+      <h1>瑞吉外卖</h1>
+      <p>用户中心</p>
+    </div>
+
+    <div class="welcome-card" style="box-shadow:none;padding:18px;">
+      <h2 style="font-size:18px;" id="welcomeTitle">登录成功</h2>
+      <p>手机号与验证码校验通过，用户身份已写入 JWT 令牌。</p>
+      <div class="info-grid" style="grid-template-columns:1fr;margin-top:16px;">
+        <div class="info-item"><div class="k">用户昵称</div><div class="v" id="infoName">--</div></div>
+        <div class="info-item"><div class="k">手机号</div><div class="v" id="infoPhone">--</div></div>
+      </div>
+      <div class="badge" id="badge">✓ 用户登录状态有效</div>
+    </div>
+
+    <button class="btn-primary" style="margin-top:22px;letter-spacing:2px;" onclick="logout()">退出登录</button>
+    <div class="footer-note">Spring Boot + JWT + BCrypt · 瑞吉外卖登录模块</div>
+  </div>
+</div>
+
+<script>
+  var token = localStorage.getItem('user_token');
+  if (!token) {
+    window.location.replace('/front/page/login.html');
+  } else {
+    fetch('/user/info', {headers: {'token': token}})
+      .then(function (resp) { return resp.json(); })
+      .then(function (res) {
+        if (res.code === 200) {
+          document.getElementById('welcomeTitle').textContent = '欢迎回来，' + (res.data.name || '用户');
+          document.getElementById('infoName').textContent = res.data.name || '--';
+          document.getElementById('infoPhone').textContent = res.data.phone || '--';
+        } else if (res.code === 4001 && res.msg && res.msg.indexOf('登录已失效') !== -1) {
+          localStorage.removeItem('user_token');
+          localStorage.removeItem('user_info');
+          window.location.replace('/front/page/login.html');
+        }
+      })
+      .catch(function () {
+        document.getElementById('badge').textContent = '服务不可用';
+      });
+  }
+
+  function logout() {
+    localStorage.removeItem('user_token');
+    localStorage.removeItem('user_info');
+    window.location.replace('/front/page/login.html');
+  }
+</script>
+</body>
+</html>

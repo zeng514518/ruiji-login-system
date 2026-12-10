@@ -1,0 +1,48 @@
+server:
+  # 故意用 8090，避免和主项目（8088）或其他程序冲突
+  port: 8090
+
+spring:
+  application:
+    name: auth-demo
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 独立数据库 takeout_auth，只放 employee 和 user 两张表
+    url: jdbc:mysql://localhost:3306/takeout_auth?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    # 真实口令不要写进代码仓库，从环境变量 MYSQL_PASSWORD 读取；
+    # 本地没设环境变量时才回退到演示口令，作业演示库用 123456 即可。
+    password: "${MYSQL_PASSWORD:123456}"
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.shiguang.takeout.entity
+  configuration:
+    # 数据库下划线字段 → Java 驼峰属性（create_time → createTime）
+    map-underscore-to-camel-case: true
+    # 开发阶段打印 SQL，方便对照控制台看每一步查了什么
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+# 业务自定义配置
+takeout:
+  jwt:
+    # 两把不同的密钥：管理端令牌和用户端令牌互不通用
+    # 生产环境必须换成随机长字符串（至少 32 字节），并从环境变量读取
+    admin-secret: shiguang-takeout-admin-secret-key-2026-please-change-me
+    user-secret: shiguang-takeout-user-secret-key-2026-please-change-me
+    # 有效期 7 天（毫秒）
+    expire: 604800000
+  # 验证码随机生成，有效期 5 分钟
+  code-ttl-minutes: 5
+  # 演示模式：接口回显验证码并自动填入页面；生产环境必须改为 false
+  demo-expose-code: true
+  # 连续登录失败 5 次冻结 1 小时（见 LoginAttemptService）
+  max-login-attempts: 5
+  lock-duration-minutes: 60
+
+logging:
+  level:
+    com.shiguang.takeout: debug

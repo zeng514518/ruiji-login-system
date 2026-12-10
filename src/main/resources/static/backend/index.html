@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>瑞吉外卖 - 管理端首页</title>
+<link rel="stylesheet" href="/css/common.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="side-title">瑞吉外卖 管理端</div>
+    <div class="menu-item active">登录管理<small>本作业实现范围</small></div>
+    <div class="menu-item">分类管理</div>
+    <div class="menu-item">菜品管理</div>
+    <div class="menu-item">套餐管理</div>
+    <div class="menu-item">订单明细</div>
+  </aside>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="crumb">首页 / 登录管理</div>
+      <div class="user-box">
+        <div class="avatar" id="avatar">--</div>
+        <span id="currentName">加载中…</span>
+        <button class="link-btn" onclick="logout()">退出</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="welcome-card">
+        <h2 id="welcomeTitle">登录成功</h2>
+        <p>员工登录状态已建立。后续访问受保护接口时，请求头会自动携带 JWT 令牌，由管理端拦截器验签通过后再放行。</p>
+        <div class="info-grid">
+          <div class="info-item"><div class="k">登录账号</div><div class="v" id="infoUsername">--</div></div>
+          <div class="info-item"><div class="k">姓名</div><div class="v" id="infoName">--</div></div>
+          <div class="info-item"><div class="k">角色</div><div class="v" id="infoRole">--</div></div>
+          <div class="info-item"><div class="k">手机号</div><div class="v" id="infoPhone">--</div></div>
+        </div>
+        <div class="badge">✓ 登录校验通过 · 令牌有效</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var token = localStorage.getItem('admin_token');
+
+  // PPT 第 44~46 页：未登录访问管理端其他页面时，应跳回登录页面。
+  if (!token) {
+    window.location.replace('/backend/page/login/login.html');
+  } else {
+    // 带令牌请求 /admin/info，验证拦截器与 ThreadLocal 身份传递是否生效
+    fetch('/admin/info', {headers: {'token': token}})
+      .then(function (resp) { return resp.json(); })
+      .then(function (res) {
+        if (res.code === 200) {
+          var d = res.data;
+          document.getElementById('currentName').textContent = d.name;
+          document.getElementById('avatar').textContent = d.name.charAt(0);
+          document.getElementById('welcomeTitle').textContent = '欢迎回来，' + d.name;
+          document.getElementById('infoUsername').textContent = d.username;
+          document.getElementById('infoName').textContent = d.name;
+          document.getElementById('infoRole').textContent = d.role === 'ADMIN' ? '超级管理员 (ADMIN)' : '普通员工 (EMPLOYEE)';
+          document.getElementById('infoPhone').textContent = d.phone || '--';
+        } else if (res.code === 4001 && res.msg && res.msg.indexOf('登录已失效') !== -1) {
+          localStorage.removeItem('admin_token');
+          localStorage.removeItem('admin_info');
+          window.location.replace('/backend/page/login/login.html');
+        } else {
+          document.getElementById('currentName').textContent = '信息读取失败';
+        }
+      })
+      .catch(function () {
+        document.getElementById('currentName').textContent = '服务不可用';
+      });
+  }
+
+  // PPT 第 48~50 页：退出后清除客户端登录信息，跳转回登录页面。
+  function logout() {
+    fetch('/admin/logout', {method: 'POST', headers: {'token': token || ''}})
+      .finally(function () {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('admin_info');
+        window.location.replace('/backend/page/login/login.html');
+      });
+  }
+</script>
+</body>
+</html>
